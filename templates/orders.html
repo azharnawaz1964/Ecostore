@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>EcoStore - Admin Orders</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 24px; background: #f8f9fa; }
+    .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+    table { width: 100%; border-collapse: collapse; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+    th, td { padding: 12px; border-bottom: 1px solid #e5e7eb; text-align: left; vertical-align: top; }
+    th { background: #1f2937; color: #fff; }
+    .badge { padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; }
+    .Pending { background: #fef3c7; color: #92400e; }
+    .Dispatched { background: #dbeafe; color: #1e40af; }
+    .Delivered { background: #d1fae5; color: #065f46; }
+    a.btn { padding: 8px 14px; background: #1f2937; color: #fff; text-decoration: none; border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <div class="top-bar">
+    <h1>Customer Orders</h1>
+    <a class="btn" href="/">← Back to Store</a>
+  </div>
+
+  {% if orders %}
+  <table>
+    <thead>
+      <tr>
+        <th>Date</th>
+        <th>Customer</th>
+        <th>Delivery Address</th>
+        <th>Total</th>
+        <th>Fulfillment</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for o in orders %}
+      {% set addr = o.shipping_address or {} %}
+      {% set status = o.fulfillment_status or 'Pending' %}
+      <tr>
+        <td>{{ o.created_at.strftime('%d %b %Y, %H:%M') if o.created_at else '—' }}</td>
+        <td>
+          <strong>{{ o.shipping_name or 'N/A' }}</strong><br>
+          {{ o.customer_email or '' }}<br>
+          {{ o.customer_phone or '' }}
+        </td>
+        <td>
+          {{ addr.line1 or '' }}<br>
+          {% if addr.line2 %}{{ addr.line2 }}<br>{% endif %}
+          {{ addr.city or '' }}{% if addr.state %}, {{ addr.state }}{% endif %} {{ addr.postal_code or '' }}<br>
+          {{ addr.country or '' }}
+        </td>
+        <td>{{ (o.currency or 'usd') | upper }} {{ '%.2f' % (o.amount_total or 0) }}</td>
+        <td>
+          <span class="badge {{ status }}">{{ status }}</span>
+          <form method="POST" action="/admin/orders/{{ o.id }}/status" style="margin-top: 8px;">
+            <select name="status">
+              <option value="Pending" {% if status == 'Pending' %}selected{% endif %}>Pending</option>
+              <option value="Dispatched" {% if status == 'Dispatched' %}selected{% endif %}>Dispatched</option>
+              <option value="Delivered" {% if status == 'Delivered' %}selected{% endif %}>Delivered</option>
+            </select>
+            <button type="submit">Update</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+    <p>No orders yet.</p>
+  {% endif %}
+</body>
+</html>
