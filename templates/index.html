@@ -34,17 +34,18 @@
 
 
    <!-- Admin Login / Logout Toggle -->
-   <div>
-     {% if is_admin %}
-       <span style="background: #fef3c7; color: #92400e; padding: 6px 12px; border-radius: 6px; font-size: 13px; font-weight: bold; margin-right: 8px;">🔓 Admin Mode Active</span>
-       <a href="/admin/logout" style="color: #dc2626; font-weight: 600; text-decoration: none; font-size: 14px;">Logout</a>
-     {% else %}
-       <form method="POST" action="/admin/login" style="display: flex; gap: 6px;">
-         <input type="password" name="password" placeholder="Admin Password" required style="padding: 6px 10px; font-size: 13px;">
-         <button type="submit" style="background: #334155; padding: 6px 12px; font-size: 13px;">Admin Login</button>
-       </form>
-     {% endif %}
-   </div>
+    <div>
+      {% if is_admin %}
+        <span style="background: #fef3c7; color: #92400e; padding: 6px 12px; border-radius: 6px; font-size: 13px; font-weight: bold; margin-right: 8px;">🔓 Admin Mode Active</span>
+        <a href="/admin/orders" style="background: #0284c7; color: white; padding: 6px 12px; border-radius: 6px; text-decoration: none; font-size: 13px; font-weight: 600; margin-right: 10px;">View Orders</a>
+        <a href="/admin/logout" style="color: #dc2626; font-weight: 600; text-decoration: none; font-size: 14px;">Logout</a>
+      {% else %}
+        <form method="POST" action="/admin/login" style="display: flex; gap: 6px;">
+          <input type="password" name="password" placeholder="Admin Password" required style="padding: 6px 10px; font-size: 13px;">
+          <button type="submit" style="background: #334155; padding: 6px 12px; font-size: 13px;">Admin Login</button>
+        </form>
+      {% endif %}
+    </div>
  </header>
 
 
