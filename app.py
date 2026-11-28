@@ -222,6 +222,30 @@ def checkout_success():
 
     return redirect("/?msg=Payment+successful!+Thank+you+for+your+order.")
 
+# 8. ADMIN ONLY: View Orders & Delivery Addresses
+@app.route("/admin/orders")
+def admin_orders():
+    if not session.get("is_admin"):
+        return redirect("/?err=Unauthorised+access")
+
+    docs = (
+        db.collection("orders")
+        .order_by("created_at", direction=firestore.Query.DESCENDING)
+        .stream()
+    )
+    orders = [doc.to_dict() | {"id": doc.id} for doc in docs]
+    return render_template("orders.html", orders=orders)
+
+
+# 9. ADMIN ONLY: Update Order Fulfillment Status
+@app.route("/admin/orders/<order_id>/status", methods=["POST"])
+def update_order_status(order_id):
+    if not session.get("is_admin"):
+        return redirect("/?err=Unauthorised+access")
+
+    new_status = request.form.get("status", "Pending")
+    db.collection("orders").document(order_id).update({"fulfillment_status": new_status})
+    return redirect("/admin/orders")
 
 
 
