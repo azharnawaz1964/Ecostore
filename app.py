@@ -155,29 +155,72 @@ def delete_product(product_id):
 
 
 
-# 6. CUSTOMER CHECKOUT: Stripe Test Card Mode
+# 6. CUSTOMER CHECKOUT: Stripe Test Card Mode (with Delivery Address)
 @app.route("/checkout", methods=["POST"])
 def checkout():
-   total_amount = float(request.form.get("total", 0))
-   if total_amount <= 0:
-       return redirect("/")
+    total_amount = float(request.form.get("total", 0))
+    if total_amount <= 0:
+        return redirect("/")
+
+    checkout_session = stripe.checkout.Session.create(
+        payment_method_types=["card"],
+        line_items=[{
+            "price_data": {
+                "currency": "usd",
+                "product_data": {"name": "EcoStore Order"},
+                "unit_amount": int(round(total_amount * 100)),
+            },
+            "quantity": 1,
+        }],
+        mode="payment",
+        shipping_address_collection={
+            "allowed_countries": ["GB", "US", "CA", "IE"],  # Add or remove ISO country codes as needed
+        },
+        phone_number_collection={
+            "enabled": True,  # Optional: collects phone number for courier delivery
+        },
+        success_url=request.host_url + "checkout/success?session_id={CHECKOUT_SESSION_ID}",
+        cancel_url=request.host_url,
+    )
+    return redirect(checkout_session.url, code=303)
 
 
-   checkout_session = stripe.checkout.Session.create(
-       payment_method_types=["card"],
-       line_items=[{
-           "price_data": {
-               "currency": "usd",
-               "product_data": {"name": "EcoStore Order"},
-               "unit_amount": int(round(total_amount * 100)),
-           },
-           "quantity": 1,
-       }],
-       mode="payment",
-       success_url=request.host_url + "?msg=Payment+successful!+Thank+you+for+your+order.",
-       cancel_url=request.host_url,
-   )
-   return redirect(checkout_session.url, code=303)
+# 7. CHECKOUT SUCCESS: Save Order & Delivery Address to Firestore
+@app.route("/checkout/success")
+def checkout_success():
+    session_id = request.args.get("session_id")
+    if session_id:
+        checkout_session = stripe.checkout.Session.retrieve(session_id)
+
+        # Handles both older and newer Stripe API versions
+        shipping = (
+            checkout_session.get("shipping_details")
+            or (checkout_session.get("collected_information") or {}).get("shipping_details")
+            or {}
+        )
+        address = shipping.get("address") or {}
+        customer = checkout_session.get("customer_details") or {}
+
+        db.collection("orders").add({
+            "stripe_session_id": session_id,
+            "amount_total": (checkout_session.get("amount_total") or 0) / 100,
+            "currency": checkout_session.get("currency"),
+            "payment_status": checkout_session.get("payment_status"),
+            "customer_email": customer.get("email"),
+            "customer_phone": customer.get("phone"),
+            "shipping_name": shipping.get("name"),
+            "shipping_address": {
+                "line1": address.get("line1"),
+                "line2": address.get("line2"),
+                "city": address.get("city"),
+                "state": address.get("state"),
+                "postal_code": address.get("postal_code"),
+                "country": address.get("country"),
+            },
+            "created_at": firestore.SERVER_TIMESTAMP,
+        })
+
+    return redirect("/?msg=Payment+successful!+Thank+you+for+your+order.")
 
 
 
